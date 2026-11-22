@@ -25,6 +25,12 @@
    "score": 91,
    "band": "green",
    "calibrating": true
+  },
+  {
+   "date": "2026-11-21",
+   "score": 95,
+   "band": "green",
+   "calibrating": true
   }
  ]
 }
