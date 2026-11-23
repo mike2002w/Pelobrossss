@@ -10642,6 +10642,106 @@
      ]
     }
    ]
+  },
+  {
+   "id": 119,
+   "date": "2026-11-21",
+   "type": "Legs",
+   "typeLabel": "Cardio + Legs",
+   "cardio": {
+    "machine": "Elliptical",
+    "min": 15.1,
+    "mi": 3.36,
+    "cal": 100,
+    "hr": 131,
+    "notes": "15:06, 126 total cal, 69 rpm"
+   },
+   "exercises": [
+    {
+     "name": "Squats",
+     "equipment": "Smith",
+     "unit": "lb",
+     "sheetName": "Squats",
+     "sets": [
+      {
+       "weight": 20,
+       "reps": 8,
+       "warmup": true
+      },
+      {
+       "weight": 40,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 50,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 50,
+       "reps": 8,
+       "warmup": false
+      }
+     ]
+    },
+    {
+     "name": "RDLs",
+     "equipment": "Smith",
+     "unit": "lb",
+     "sheetName": "RDLs",
+     "sets": [
+      {
+       "weight": 20,
+       "reps": 8,
+       "warmup": true
+      },
+      {
+       "weight": 60,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 80,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 80,
+       "reps": 8,
+       "warmup": false
+      }
+     ]
+    },
+    {
+     "name": "Calf Raises",
+     "equipment": "Smith",
+     "unit": "lb",
+     "sheetName": "Calf Raises (Smith)",
+     "sets": [
+      {
+       "weight": 20,
+       "reps": 15,
+       "warmup": false
+      },
+      {
+       "weight": 40,
+       "reps": 15,
+       "warmup": false
+      },
+      {
+       "weight": 50,
+       "reps": 15,
+       "warmup": false
+      },
+      {
+       "weight": 50,
+       "reps": 15,
+       "warmup": false
+      }
+     ]
+    }
+   ]
   }
  ],
  "extraCardio": [
