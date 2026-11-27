@@ -1,0 +1,104 @@
+{
+  "workouts": [
+    {
+      "id": 120,
+      "date": "2026-11-24",
+      "type": "Arms",
+      "typeLabel": "Cardio + Chest + Arms",
+      "cardio": {
+        "machine": "Rowing",
+        "min": 19.83,
+        "mi": null,
+        "cal": 123,
+        "hr": 138,
+        "notes": "19:50, 157 total cal, effort 6"
+      },
+      "exercises": [
+        {
+          "name": "Bench Press",
+          "equipment": "Smith",
+          "unit": "lb",
+          "sheetName": "Bench Press (Smith)",
+          "sets": [
+            {
+              "weight": 20,
+              "reps": 8,
+              "warmup": true
+            },
+            {
+              "weight": 50,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 70,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 70,
+              "reps": 8,
+              "warmup": false
+            }
+          ]
+        },
+        {
+          "name": "Bicep Curls",
+          "equipment": "DB",
+          "unit": "lb",
+          "sheetName": "Bicep Curls (DB)",
+          "sets": [
+            {
+              "weight": 20,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 25,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 25,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 25,
+              "reps": 8,
+              "warmup": false
+            }
+          ]
+        },
+        {
+          "name": "Tricep Pulldown",
+          "equipment": "Cable",
+          "unit": "kg",
+          "sheetName": "Tricep Pulldown",
+          "sets": [
+            {
+              "weight": 12.5,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 17.5,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 17.5,
+              "reps": 8,
+              "warmup": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "extraCardio": [],
+  "flaggedForReview": [
+    "2026-11-24: bench stopped early for right shoulder pain, pivoted to arms. Coach's last 'Next, or done?' got no reply; session staged as complete (over 24h old).",
+    "2026-11-20: Shrugs were started in chat but the weight question was never answered, so no shrugs logged for that day."
+  ]
+}

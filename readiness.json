@@ -43,6 +43,24 @@
    "score": 96,
    "band": "green",
    "calibrating": true
+  },
+  {
+   "date": "2026-11-24",
+   "score": 84,
+   "band": "green",
+   "calibrating": false
+  },
+  {
+   "date": "2026-11-25",
+   "score": 81,
+   "band": "green",
+   "calibrating": false
+  },
+  {
+   "date": "2026-11-26",
+   "score": 58,
+   "band": "yellow",
+   "calibrating": false
   }
  ]
 }
