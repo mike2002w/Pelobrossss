@@ -61,6 +61,12 @@
    "score": 58,
    "band": "yellow",
    "calibrating": false
+  },
+  {
+   "date": "2026-11-27",
+   "score": 78,
+   "band": "green",
+   "calibrating": false
   }
  ]
 }
