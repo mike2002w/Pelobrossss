@@ -82,7 +82,13 @@
   },
   {
    "date": "2026-11-30",
-   "score": 73,
+   "score": 53,
+   "band": "yellow",
+   "calibrating": false
+  },
+  {
+   "date": "2026-12-01",
+   "score": 70,
    "band": "green",
    "calibrating": false
   }

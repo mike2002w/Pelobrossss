@@ -10965,6 +10965,22 @@
      ]
     }
    ]
+  },
+  {
+   "id": 122,
+   "date": "2026-12-01",
+   "type": "Cardio",
+   "typeLabel": "Cardio (Peloton run)",
+   "cardio": {
+    "machine": "Run",
+    "min": 32.0,
+    "mi": 2.18,
+    "cal": null,
+    "hr": null,
+    "notes": "Peloton run 3:16 PM, 14:42/mi pace. Imported from Apple Health"
+   },
+   "exercises": [],
+   "source": "apple-health"
   }
  ],
  "extraCardio": [
