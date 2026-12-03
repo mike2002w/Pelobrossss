@@ -10969,18 +10969,79 @@
   {
    "id": 122,
    "date": "2026-12-01",
-   "type": "Cardio",
-   "typeLabel": "Cardio (Peloton run)",
+   "type": "Pull",
+   "typeLabel": "Cardio + Back/Pull",
    "cardio": {
     "machine": "Run",
-    "min": 32.0,
+    "min": 30,
     "mi": 2.18,
-    "cal": null,
+    "cal": 407,
     "hr": null,
-    "notes": "Peloton run 3:16 PM, 14:42/mi pace. Imported from Apple Health"
+    "notes": "Peloton 30 min HIIT Run (Jon Hosking), 13:42 pace, 4.4 mph. No HR on the console readout"
    },
-   "exercises": [],
-   "source": "apple-health"
+   "exercises": [
+    {
+     "name": "Single Arm Lat Pulldown",
+     "equipment": "Cable",
+     "unit": "kg",
+     "sheetName": "Single Arm Lat Pulldown",
+     "sets": [
+      {
+       "weight": 12.5,
+       "reps": 8,
+       "warmup": true
+      },
+      {
+       "weight": 20,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 22.5,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 22.5,
+       "reps": 8,
+       "warmup": false
+      }
+     ]
+    },
+    {
+     "name": "Smith Rows",
+     "equipment": "Smith",
+     "unit": "lb",
+     "sheetName": "Smith Rows",
+     "sets": [
+      {
+       "weight": 30,
+       "reps": 8,
+       "warmup": true
+      },
+      {
+       "weight": 50,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 60,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 60,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 60,
+       "reps": 8,
+       "warmup": false
+      }
+     ]
+    }
+   ]
   }
  ],
  "extraCardio": [
