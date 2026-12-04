@@ -1,0 +1,135 @@
+{
+  "workouts": [
+    {
+      "id": 123,
+      "date": "2026-12-03",
+      "type": "Legs",
+      "typeLabel": "Cardio + Legs",
+      "cardio": {
+        "machine": "Run",
+        "min": 20,
+        "mi": 1.4,
+        "cal": 245,
+        "hr": null,
+        "notes": "Peloton 20 min HIIT Run (Jermaine Johnson), 13:42 pace, 4.4 mph. No HR on the console readout"
+      },
+      "exercises": [
+        {
+          "name": "Squats",
+          "equipment": "Smith",
+          "unit": "lb",
+          "sheetName": "Squats",
+          "sets": [
+            {
+              "weight": 20,
+              "reps": 8,
+              "warmup": true
+            },
+            {
+              "weight": 40,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 50,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 50,
+              "reps": 8,
+              "warmup": false
+            }
+          ]
+        },
+        {
+          "name": "RDLs",
+          "equipment": "Smith",
+          "unit": "lb",
+          "sheetName": "RDLs",
+          "sets": [
+            {
+              "weight": 20,
+              "reps": 8,
+              "warmup": true
+            },
+            {
+              "weight": 50,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 70,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 80,
+              "reps": 8,
+              "warmup": false
+            }
+          ]
+        },
+        {
+          "name": "Calf Raises",
+          "equipment": "Smith",
+          "unit": "lb",
+          "sheetName": "Calf Raises (Smith)",
+          "sets": [
+            {
+              "weight": 20,
+              "reps": 15,
+              "warmup": false
+            },
+            {
+              "weight": 40,
+              "reps": 15,
+              "warmup": false
+            },
+            {
+              "weight": 50,
+              "reps": 15,
+              "warmup": false
+            },
+            {
+              "weight": 50,
+              "reps": 15,
+              "warmup": false
+            }
+          ]
+        },
+        {
+          "name": "Lunges",
+          "equipment": "BW",
+          "unit": "bw",
+          "sheetName": "Lunges",
+          "sets": [
+            {
+              "weight": 0,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 0,
+              "reps": 8,
+              "warmup": false
+            },
+            {
+              "weight": 0,
+              "reps": 8,
+              "warmup": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "extraCardio": [],
+  "flaggedForReview": [
+    "2026-12-01 Bicep Curls (DB): he posted '15,25x3. Done' on Thu Dec 3, in the same minute as 'It's Thursday'. Logged to Tue Dec 1 as the answer to the open curls question from that session (the coach did the same). If the curls were actually done Thursday, move them to 2026-12-03.",
+    "2026-12-01 Bicep Curls (DB): the 15 is logged as a working set because he did not type 'w' (same as Nov 28). The coach recap shows it as 15w.",
+    "2026-12-01 Bicep Curls (DB): '25x3' read as three sets of 25 lb at the default 8 reps, not 25 lb for 3 reps.",
+    "2026-12-03 Lunges (BW): 'BWx3' logged as 3 sets of 8 reps (default reps, same as Oct 29); he gave no rep count.",
+    "2026-12-03 Squats: he typed '20w,40,,50,50' (double comma). Read as 20w, 40, 50, 50, matching the coach recap."
+  ]
+}

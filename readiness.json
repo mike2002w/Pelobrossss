@@ -94,8 +94,14 @@
   },
   {
    "date": "2026-12-02",
-   "score": 40,
+   "score": 56,
    "band": "yellow",
+   "calibrating": false
+  },
+  {
+   "date": "2026-12-03",
+   "score": 82,
+   "band": "green",
    "calibrating": false
   }
  ]

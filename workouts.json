@@ -11040,6 +11040,157 @@
        "warmup": false
       }
      ]
+    },
+    {
+     "name": "Bicep Curls",
+     "equipment": "DB",
+     "unit": "lb",
+     "sheetName": "Bicep Curls (DB)",
+     "sets": [
+      {
+       "weight": 15,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 25,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 25,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 25,
+       "reps": 8,
+       "warmup": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 123,
+   "date": "2026-12-03",
+   "type": "Legs",
+   "typeLabel": "Cardio + Legs",
+   "cardio": {
+    "machine": "Run",
+    "min": 20,
+    "mi": 1.4,
+    "cal": 245,
+    "hr": null,
+    "notes": "Peloton 20 min HIIT Run (Jermaine Johnson), 13:42 pace, 4.4 mph. No HR on the console readout"
+   },
+   "exercises": [
+    {
+     "name": "Squats",
+     "equipment": "Smith",
+     "unit": "lb",
+     "sheetName": "Squats",
+     "sets": [
+      {
+       "weight": 20,
+       "reps": 8,
+       "warmup": true
+      },
+      {
+       "weight": 40,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 50,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 50,
+       "reps": 8,
+       "warmup": false
+      }
+     ]
+    },
+    {
+     "name": "RDLs",
+     "equipment": "Smith",
+     "unit": "lb",
+     "sheetName": "RDLs",
+     "sets": [
+      {
+       "weight": 20,
+       "reps": 8,
+       "warmup": true
+      },
+      {
+       "weight": 50,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 70,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 80,
+       "reps": 8,
+       "warmup": false
+      }
+     ]
+    },
+    {
+     "name": "Calf Raises",
+     "equipment": "Smith",
+     "unit": "lb",
+     "sheetName": "Calf Raises (Smith)",
+     "sets": [
+      {
+       "weight": 20,
+       "reps": 15,
+       "warmup": false
+      },
+      {
+       "weight": 40,
+       "reps": 15,
+       "warmup": false
+      },
+      {
+       "weight": 50,
+       "reps": 15,
+       "warmup": false
+      },
+      {
+       "weight": 50,
+       "reps": 15,
+       "warmup": false
+      }
+     ]
+    },
+    {
+     "name": "Lunges",
+     "equipment": "BW",
+     "unit": "bw",
+     "sheetName": "Lunges",
+     "sets": [
+      {
+       "weight": 0,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 0,
+       "reps": 8,
+       "warmup": false
+      },
+      {
+       "weight": 0,
+       "reps": 8,
+       "warmup": false
+      }
+     ]
     }
    ]
   }
