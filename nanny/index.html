@@ -120,7 +120,20 @@ h2.sec{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--
 .chip.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .customrow{display:grid;grid-template-columns:1fr auto;gap:8px}
 .customrow input{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--surface);width:100%;font-size:16px;font-family:var(--mono)}
-.field input.dial{height:56px;font-size:24px;font-weight:600;text-align:center;font-family:var(--mono)}
+.wheel{position:relative;display:flex;justify-content:center;gap:6px;height:200px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wheel .wband{position:absolute;left:0;right:0;top:80px;height:40px;border-radius:10px;background:var(--surface-2);pointer-events:none;z-index:0}
+.wheel::before,.wheel::after{content:'';position:absolute;left:0;right:0;height:64px;pointer-events:none;z-index:2}
+.wheel::before{top:0;background:linear-gradient(to bottom,var(--surface),transparent)}
+.wheel::after{bottom:0;background:linear-gradient(to top,var(--surface),transparent)}
+.wcol{position:relative;z-index:1;width:68px;height:200px;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;cursor:ns-resize}
+.wcol::-webkit-scrollbar{display:none}
+.wpad{height:80px}
+.wi{height:40px;line-height:40px;text-align:center;font-size:23px;color:var(--muted);font-variant-numeric:tabular-nums;scroll-snap-align:center}
+.wi.sel{color:var(--text);font-weight:600}
+.wheel.compact,.wheel.compact .wcol{height:120px}
+.wheel.compact .wpad{height:40px}
+.wheel.compact .wband{top:40px}
+.wheel.compact::before,.wheel.compact::after{height:34px}
 .linkbtn{color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:2px}
 .linkbtn.danger{color:var(--danger)}
 .right{text-align:right}
@@ -381,14 +394,74 @@ function showSheet(note, text){
 // ---------- rendering ----------
 const view=document.getElementById('view');
 function render(){
+  // while a time wheel is spinning or held, wait to redraw so the flick is not interrupted
+  if(!forceRender && wheelActive()){ pendingRender=true; return; }
   const a=document.activeElement;
-  // while a field is being typed in or a dial is open, wait to redraw, unless a button was just tapped
+  // while a field is being typed in, wait to redraw, unless a button was just tapped
   if(!forceRender && a && view.contains(a) && (a.tagName==='INPUT' || a.tagName==='SELECT') && a.type!=='checkbox'){ pendingRender=true; return; }
-  pendingRender=false; forceRender=false;
+  pendingRender=false; forceRender=false; wheelTouch=false; clearTimeout(wheelTimer); wheelTimer=null;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===ui.tab));
   const sub=document.getElementById('brandsub'); sub.textContent = state.settings.nannyName ? state.settings.nannyName : 'Hours and weekly pay';
   if(ui.tab==='week') renderWeek(); else if(ui.tab==='history') renderHistory(); else renderSettings();
+  initWheels();
 }
+/* ---------- time wheel: flick a column to change it, like an alarm picker ---------- */
+const WH=40, WSETTLE=160;
+const W_HOURS=['12','1','2','3','4','5','6','7','8','9','10','11'];
+const W_MINS=Array.from({length:60},(_,i)=>pad(i));
+let wheelTouch=false, wheelTimer=null, wheelRaf=0;
+function wheelActive(){ return (wheelTouch || wheelTimer!==null) && !!view.querySelector('.wheel'); }
+function wheelCol(kind, labels, sel, reps){
+  const n=labels.length; let h='<div class="wcol" data-col="'+kind+'" data-n="'+n+'" data-reps="'+reps+'" data-sel="'+sel+'"><div class="wpad"></div>';
+  for(let r=0;r<reps;r++) for(let i=0;i<n;i++) h+='<div class="wi" data-i="'+(r*n+i)+'">'+labels[i]+'</div>';
+  return h+'<div class="wpad"></div></div>';
+}
+// hours and minutes repeat so they wrap around (11 rolls into 12, 59 into 00)
+function wheelHtml(field, value, label, compact){
+  const m=toMin(value)||0, h24=Math.floor(m/60)%24, mi=m%60;
+  return '<div class="wheel'+(compact?' compact':'')+'" data-wheel="'+field+'" data-value="'+minToTime(m)+'" role="group" aria-label="'+label+'"><div class="wband"></div>'
+    + wheelCol('h', W_HOURS, h24%12, 9) + wheelCol('m', W_MINS, mi, 5) + wheelCol('ap', ['AM','PM'], h24<12?0:1, 1) + '</div>';
+}
+function wheelHome(col){ return Math.floor((+col.dataset.reps)/2)*(+col.dataset.n); }
+function wheelIdx(col){ const max=(+col.dataset.n)*(+col.dataset.reps)-1; return Math.max(0, Math.min(max, Math.round(col.scrollTop/WH))); }
+function wheelMark(col){ const i=wheelIdx(col); if(col._sel===i) return; const kids=col.children; if(col._sel!=null && kids[col._sel+1]) kids[col._sel+1].classList.remove('sel'); if(kids[i+1]) kids[i+1].classList.add('sel'); col._sel=i; }
+function wheelValue(wheel){ const v={}; wheel.querySelectorAll('.wcol').forEach(c=>{ v[c.dataset.col]=wheelIdx(c)%(+c.dataset.n); }); return minToTime((v.h+(v.ap?12:0))*60+v.m); }
+function initWheels(){ view.querySelectorAll('.wcol').forEach(col=>{ const top=(wheelHome(col)+(+col.dataset.sel))*WH; col._exp=top; col.scrollTop=top; wheelMark(col); }); }
+// turn what the wheels show into the day's extra time
+function wheelPatch(ed, cur){
+  const val={}; ed.querySelectorAll('.wheel').forEach(w=>{ val[w.dataset.wheel]=wheelValue(w); });
+  if(cur.sched){ let l=toMin(val.left); if(l<toMin(cur.sched.start)) l+=1440; return {extraMin:l-toMin(cur.sched.end)}; }
+  let span=toMin(val.left)-toMin(val.arrived); if(span<0) span+=1440; return {extraMin:span, arrived:val.arrived, left:val.left};
+}
+function wheelLive(){
+  const ed=view.querySelector('.day-edit'); if(!ed || !ed.querySelector('.wheel')) return;
+  ed.querySelectorAll('.wcol').forEach(wheelMark);
+  const x=ed.querySelector('[data-live="extra"]');
+  if(x) x.textContent=extraLabel(wheelPatch(ed, dayEntry(state.weeks[ui.weekKey], ed.dataset.date)));
+}
+// runs once the wheels have stopped moving: save the new time
+function wheelSettle(){
+  wheelTimer=null; if(wheelTouch) return;
+  const ed=view.querySelector('.day-edit');
+  if(ed && ed.querySelector('.wheel')){
+    ed.querySelectorAll('.wcol').forEach(col=>{ const n=+col.dataset.n, i=wheelIdx(col); const top=((+col.dataset.reps)>1 ? wheelHome(col)+(i%n) : i)*WH; if(Math.abs(col.scrollTop-top)>0.5){ col._exp=top; col.scrollTop=top; } });
+    wheelLive();
+    if([...ed.querySelectorAll('.wheel')].some(w=>wheelValue(w)!==w.dataset.value)){ const key=ui.weekKey, date=ed.dataset.date; updateDay(key, date, wheelPatch(ed, dayEntry(state.weeks[key], date))); return; }
+  }
+  if(pendingRender) render();
+}
+function wheelKick(){ clearTimeout(wheelTimer); wheelTimer=setTimeout(wheelSettle, WSETTLE); }
+view.addEventListener('scroll', e=>{
+  const col=e.target; if(!col.classList || !col.classList.contains('wcol')) return;
+  if(col._exp!=null && Math.abs(col.scrollTop-col._exp)<1) return;   // our own positioning, not a flick
+  col._exp=null; wheelKick();
+  if(!wheelRaf) wheelRaf=requestAnimationFrame(()=>{ wheelRaf=0; wheelLive(); });
+}, true);
+view.addEventListener('touchstart', e=>{ if(e.target.closest && e.target.closest('.wheel')) wheelTouch=true; }, {passive:true});
+function wheelRelease(){ if(!wheelTouch) return; wheelTouch=false; wheelKick(); }
+window.addEventListener('touchend', wheelRelease, {passive:true});
+window.addEventListener('touchcancel', wheelRelease, {passive:true});
+
 view.addEventListener('focusout', ()=>{ setTimeout(()=>{ if(pendingRender) render(); }, 50); });
 
 function extraLabel(e){ return e.extraMin ? ((e.extraMin>0?'+':'-')+fmtDur(Math.abs(e.extraMin))) : 'none'; }
@@ -435,8 +508,8 @@ function renderWeek(){
       h+='<div class="seg"><button data-status="worked" class="'+(e.status==='worked'?'on':'')+'">Worked</button><button data-status="paidoff" class="'+(e.status==='paidoff'?'on':'')+'">Paid day off</button><button data-status="off" class="'+(e.status==='off'?'on':'')+'">Off</button></div>';
       if(e.status==='worked'){
         h+='<div class="extrabox"><div class="extrahead"><span class="k">Extra time</span><span class="v num" data-live="extra">'+extraLabel(e)+'</span></div>';
-        if(e.sched) h+='<div class="field"><label>Time she left</label><input class="dial" type="time" data-field="left" value="'+esc(e.leftShown)+'"></div>';
-        else h+='<div class="grid2"><div class="field"><label>Arrived</label><input class="dial" type="time" data-field="arrived" value="'+esc(e.arrivedShown)+'"></div><div class="field"><label>Time she left</label><input class="dial" type="time" data-field="left" value="'+esc(e.leftShown)+'"></div></div>';
+        if(e.sched) h+='<div class="field"><label>Time she left</label>'+wheelHtml('left', e.leftShown, 'Time she left', false)+'</div>';
+        else h+='<div class="field"><label>Arrived</label>'+wheelHtml('arrived', e.arrivedShown, 'Arrived', true)+'</div><div class="field"><label>Time she left</label>'+wheelHtml('left', e.leftShown, 'Time she left', true)+'</div>';
         if(e.extraMin) h+='<div class="right"><button class="linkbtn" data-act="clearextra">'+(e.sched?'Reset to '+fmtTime(e.sched.end):'Clear times')+'</button></div>';
         h+='</div>';
         h+='<div class="preview" data-live="preview">'+previewLine(e)+'</div>';
@@ -535,6 +608,8 @@ document.getElementById('tabs').addEventListener('click', e=>{ const b=e.target.
 
 view.addEventListener('click', e=>{
   const key=ui.weekKey;
+  const wi=e.target.closest('.wi'); if(wi){ wi.parentElement.scrollTo({top:(+wi.dataset.i)*WH, behavior:'smooth'}); return; }
+  if(e.target.closest('button') && wheelTimer!==null){ clearTimeout(wheelTimer); wheelTouch=false; wheelSettle(); }
   if(e.target.closest('button')){ const a=document.activeElement; if(a && a!==e.target && view.contains(a) && (a.tagName==='INPUT'||a.tagName==='SELECT')) { a.blur(); pendingRender=false; forceRender=true; setTimeout(()=>{ forceRender=false; },0); } }
   const act=e.target.closest('[data-act]'); const actName=act?act.dataset.act:null;
   if(actName==='prev'){ ui.weekKey=iso(addDays(fromIso(key),-7)); ui.expanded=null; render(); return; }
@@ -563,17 +638,6 @@ view.addEventListener('change', e=>{
   const key=ui.weekKey; const t=e.target;
   if(t.dataset.act==='stipend'){ toggleStipend(key); return; }
   const ed=t.closest('[data-date]');
-  if(ed && (t.dataset.field==='left' || t.dataset.field==='arrived')){
-    if(!t.value) return;
-    const date=ed.dataset.date; const cur=dayEntry(state.weeks[key], date); let patch;
-    if(cur.sched){ let l=toMin(t.value); if(l<toMin(cur.sched.start)) l+=1440; patch={extraMin:l-toMin(cur.sched.end)}; }
-    else { const a=t.dataset.field==='arrived'?t.value:cur.arrivedShown, l=t.dataset.field==='left'?t.value:cur.leftShown; let span=toMin(l)-toMin(a); if(span<0) span+=1440; patch={extraMin:span, arrived:a, left:l}; }
-    updateDay(key, date, patch);
-    // the dial keeps focus while it is open, so the full redraw waits; update the figures beside it now
-    const now=dayEntry(state.weeks[key], date); const x=ed.querySelector('[data-live="extra"]'), pv=ed.querySelector('[data-live="preview"]');
-    if(x) x.textContent=extraLabel(now); if(pv) pv.textContent=previewLine(now);
-    return;
-  }
   if(ed && t.dataset.field){ const f=t.dataset.field; const val = f==='overnight' ? t.checked : t.value; updateDay(key, ed.dataset.date, {[f]:val}); return; }
   const ex=t.closest('[data-extra]');
   if(ex && t.dataset.field){ const f=t.dataset.field; updateExtra(key, ex.dataset.extra, {[f]: f==='amount' ? (Number(t.value)||0) : t.value}); return; }
