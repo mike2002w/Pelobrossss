@@ -137,6 +137,9 @@ h2.sec{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--
 .linkbtn{color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:2px}
 .linkbtn.danger{color:var(--danger)}
 .right{text-align:right}
+.rembox{display:grid;gap:10px}
+.remrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.remerr{font-size:13px;color:var(--danger)}
 
 .extras{display:grid;gap:8px}
 .extra{display:grid;grid-template-columns:1fr 110px 36px;gap:8px;align-items:center}
@@ -584,6 +587,7 @@ function renderSettings(){
   h+='<div class="preview">Regular week is <b>'+fmtH(reg.hours)+' h</b>. Base pay used: <b>'+fmtMoney(weeklyBase())+'</b>'+(Number(s.weeklyBase)>0 && Math.abs(Number(s.weeklyBase)-reg.computed)>0.005 ? ' (schedule × rate + stipend would be '+fmtMoney(reg.computed)+')' : '')+'. Extra time is paid on top at the hourly rate.</div>';
   h+='<button class="btn primary wide" data-act="savesettings">Save settings</button>';
   h+='<div class="hint">When the badge at the top says <b>Shared</b>, both phones are writing to the same log. <b>This phone only</b> means this device is not connected and its entries stay here until it is.</div>';
+  h+='<div><h2 class="sec" style="margin-top:4px">Saturday reminder</h2><div class="rembox" id="rembox">'+remBoxHtml()+'</div></div>';
   h+='<div class="right"><button class="linkbtn" data-act="changepin">Switch PIN / sign out on this device</button></div>';
   h+='</div>';
   view.innerHTML=h;
@@ -627,7 +631,11 @@ view.addEventListener('click', e=>{
   if(actName==='nextyear'){ ui.year++; render(); return; }
   if(actName==='savesettings'){ state.settings=readSettingsForm(); persistSettings(); flash('Settings saved'); render(); return; }
   if(actName==='stipend'){ return; }
-  if(actName==='changepin'){ if(confirm('Sign out of the shared log on this device? Entries stay on the server; you just re-enter the PIN.')) { try{ localStorage.removeItem(PIN_KEY); localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); } return; }
+  if(actName==='changepin'){ if(confirm('Sign out of the shared log on this device? Entries stay on the server; you just re-enter the PIN.')) { const done=()=>{ try{ localStorage.removeItem(PIN_KEY); localStorage.removeItem(LS_KEY); }catch(e){} location.reload(); }; if(pushLocal()) Promise.race([remDisable(), new Promise(r=>setTimeout(r,4000))]).then(done, done); else done(); } return; }
+  if(actName==='remon'){ remEnable(); return; }
+  if(actName==='remoff'){ remUi.busy=true; remPaint(); remDisable().then(()=>{ remUi.busy=false; remPaint(); flash('Reminders are off for this phone'); }); return; }
+  if(actName==='remtest'){ remReg().then(reg=>reg.showNotification('Nanny Ledger', {body:'Test: this phone can show Nanny Ledger reminders.', icon:'icon-180.png', tag:'nanny-test'})).then(()=>flash('Test notification sent')).catch(()=>flash('Could not show a notification')); return; }
+  if(actName==='remcopy'){ copyText(remId, 'Setup code copied').then(ok=>{ if(!ok) prompt('Copy this setup code', remId); }); return; }
   const st=e.target.closest('button[data-status]'); if(st){ const ed=st.closest('[data-date]'); ui.custom=null; updateDay(key, ed.dataset.date, {status:st.dataset.status}); return; }
   const dh=e.target.closest('.day-head'); if(dh){ ui.expanded = ui.expanded===dh.dataset.day ? null : dh.dataset.day; ui.custom=null; render(); return; }
   const op=e.target.closest('[data-open]'); if(op){ ui.weekKey=op.dataset.open; ui.tab='week'; ui.expanded=null; window.scrollTo(0,0); render(); return; }
@@ -648,6 +656,88 @@ view.addEventListener('change', e=>{
 let toastT=null;
 function flash(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),1800); }
 
+// ---------- Saturday reminder ----------
+// A separate "reminder mailbox" in the database holds only what the weekly sender needs:
+// paid yes/no per week, and each phone's notification address. Its id is derived from the
+// log's id, so both phones find the same mailbox, but the mailbox id cannot open the log.
+const PUSH_KEY='nanny-ledger-push';
+let rem=null, remId=null, remSynced=false, remLast=null;
+const remUi={busy:false, on:false, msg:''};
+function pushSupported(){ return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window); }
+function pushLocal(){ try{ return JSON.parse(localStorage.getItem(PUSH_KEY)||'null'); }catch(e){ return null; } }
+function b64uToBytes(t){ const bin=atob(t.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-t.length%4)%4)); const a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
+function bytesToB64u(a){ let t=''; a.forEach(b=>{ t+=String.fromCharCode(b); }); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function deviceLabel(){ const u=navigator.userAgent; return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':'Other'; }
+// keep the mailbox's paid yes/no list current (recent weeks only)
+function remMirror(){
+  if(!rem || !remSynced) return;
+  const cutoff=iso(addDays(today(),-70)); const weeks={};
+  Object.keys(state.weeks).sort().forEach(k=>{ if(k>=cutoff) weeks[k]=!!state.weeks[k].paid; });
+  const body={weeks, weekStart:Number(state.settings.weekStart)};
+  const sig=JSON.stringify(body); if(sig===remLast) return; remLast=sig;
+  rem.doc('status/main').set(Object.assign({updatedAt:new Date().toISOString()}, body)).catch(()=>{ remLast=null; });
+}
+async function remReg(){
+  const reg=await navigator.serviceWorker.register('sw.js');
+  if(!reg.active){ const sw=reg.installing||reg.waiting; if(sw) await new Promise((res,rej)=>{ const t=setTimeout(()=>rej(new Error('The background helper did not start. Close the app, open it again, and retry.')),10000); const chk=()=>{ if(sw.state==='activated'){ clearTimeout(t); res(); } }; sw.addEventListener('statechange',chk); chk(); }); }
+  return reg;
+}
+// the household's sender identity: made once by whichever phone turns reminders on first
+async function remVapid(){
+  const ref=rem.doc('config/vapid'); let snap=await ref.get({source:'server'});
+  if(!snap.exists){
+    const kp=await crypto.subtle.generateKey({name:'ECDSA', namedCurve:'P-256'}, true, ['sign','verify']);
+    const raw=new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey)); const jwk=await crypto.subtle.exportKey('jwk', kp.privateKey);
+    await firebase.firestore().runTransaction(async tx=>{ const cur=await tx.get(ref); if(!cur.exists) tx.set(ref, {publicKey:bytesToB64u(raw), privateJwk:{kty:jwk.kty, crv:jwk.crv, x:jwk.x, y:jwk.y, d:jwk.d}, createdAt:new Date().toISOString()}); });
+    snap=await ref.get({source:'server'});
+  }
+  return snap.data().publicKey;
+}
+async function remSubscribe(reg){
+  const pub=await remVapid(); const loc=pushLocal();
+  let sub=await reg.pushManager.getSubscription();
+  if(sub && (!loc || loc.key!==pub)){ try{ await sub.unsubscribe(); }catch(e){} sub=null; }
+  if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uToBytes(pub)});
+  const id=(loc&&loc.id) || (Date.now().toString(36)+Math.random().toString(36).slice(2,10));
+  await rem.doc('push/'+id).set({sub:JSON.stringify(sub.toJSON()), device:deviceLabel(), updatedAt:new Date().toISOString()});
+  try{ localStorage.setItem(PUSH_KEY, JSON.stringify({id, endpoint:sub.endpoint, key:pub})); }catch(e){}
+  remUi.on=true;
+}
+async function remEnable(){
+  if(remUi.busy || !rem) return; remUi.busy=true; remUi.msg=''; remPaint();
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted') throw new Error(perm==='denied' ? 'Notifications are blocked for Nanny Ledger. Allow them in this device\'s Settings under Notifications, then try again.' : 'Notifications were not allowed.');
+    await remSubscribe(await remReg()); flash('Reminders are on for this phone');
+  }catch(e){ remUi.msg=(e&&e.message)||'Could not turn on reminders.'; }
+  remUi.busy=false; remPaint();
+}
+async function remDisable(){
+  try{ const reg=await navigator.serviceWorker.getRegistration('./'); const sub=reg && await reg.pushManager.getSubscription(); if(sub) await sub.unsubscribe(); }catch(e){}
+  const loc=pushLocal(); if(loc && loc.id && rem){ try{ await rem.doc('push/'+loc.id).delete(); }catch(e){} }
+  try{ localStorage.removeItem(PUSH_KEY); }catch(e){}
+  remUi.on=false;
+}
+// on every open: make sure this phone's notification address on file is still the current one
+async function remRefresh(){
+  const loc=pushLocal();
+  if(!loc || !rem || !pushSupported() || Notification.permission!=='granted'){ remUi.on=false; remPaint(); return; }
+  remUi.on=true; remPaint();
+  try{ const reg=await remReg(); const sub=await reg.pushManager.getSubscription(); let need=!sub || sub.endpoint!==loc.endpoint; if(!need){ const d=await rem.doc('push/'+loc.id).get(); need=!d.exists; } if(need) await remSubscribe(reg); }catch(e){}
+}
+function remBoxHtml(){
+  let h='<div class="hint">Sends a notification on Saturday at 9 AM if the week that just ended is not marked paid.</div>';
+  if(!db || !rem) return h+'<div class="preview">Reminders need the shared log. They become available when the badge at the top says Shared.</div>';
+  if(!pushSupported()) h+='<div class="preview">This browser cannot receive notifications. On an iPhone, open Nanny Ledger from its Home Screen icon (iOS 16.4 or later), then come back to this screen.</div>';
+  else if(remUi.busy) h+='<div class="remrow"><button class="btn primary" disabled>Working…</button></div>';
+  else if(remUi.on) h+='<div class="preview"><b>On for this phone.</b> Each phone that wants the reminder turns it on here.</div><div class="remrow"><button class="btn ghost small" data-act="remtest">Show a test notification</button><button class="btn ghost small" data-act="remoff">Turn off</button></div>';
+  else h+='<div class="remrow"><button class="btn primary" data-act="remon">Turn on reminders on this phone</button></div>';
+  if(remUi.msg) h+='<div class="remerr">'+esc(remUi.msg)+'</div>';
+  h+='<div class="remrow"><button class="btn ghost small" data-act="remcopy">Copy setup code</button><span class="preview">One-time setup for the household, not per phone.</span></div>';
+  return h;
+}
+function remPaint(){ const el=document.getElementById('rembox'); if(el) el.innerHTML=remBoxHtml(); }
+
 // ---------- boot ----------
 const PIN_KEY='nanny-ledger-pin-hash';
 async function sha256(text){ const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join(''); }
@@ -658,16 +748,18 @@ function connect(ledgerId){
     if(!firebase.apps.length) firebase.initializeApp(window.NANNY_FIREBASE_CONFIG);
     const fs=firebase.firestore(); const root='ledgers/'+ledgerId+'/';
     db={ doc:p=>fs.doc(root+p), collection:p=>fs.collection(root+p) };
+    sha256('nanny-reminder:'+ledgerId).then(id=>{ remId=id; rem={ doc:p=>fs.doc('ledgers/'+id+'/'+p) }; remMirror(); remRefresh(); }).catch(()=>{});
   }catch(e){ setSync('error','Sync error'); flash('Could not start sync: '+e.message); return; }
   setSync('','Connecting');
   db.doc('settings/main').onSnapshot(snap=>{
     if(snap.exists){ state.settings=Object.assign(clone(DEFAULT_SETTINGS), clone(snap.data())); }
-    saveLocal(); render();
+    saveLocal(); render(); remMirror();
   }, err=>{ setSync('error','Sync error'); flash('Sync stopped: '+(err&&err.message?err.message:'unknown')); });
   let first=true;
   db.collection('weeks').onSnapshot(snap=>{
     const w={}; snap.docs.forEach(d=>{ w[d.id]=clone(d.data()); });
     state.weeks=w; setSync('shared','Shared'); saveLocal(); render();
+    if(!snap.metadata.fromCache){ remSynced=true; remMirror(); }
     if(first && !snap.metadata.fromCache){ first=false; if(snap.empty) seedIfEmpty(); }
   }, err=>{ setSync('error','Sync error'); flash('Sync stopped: '+(err&&err.message?err.message:'unknown')); });
 }

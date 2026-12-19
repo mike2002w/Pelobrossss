@@ -1,0 +1,31 @@
+name: Nanny Ledger Saturday reminder
+
+# Saturday 9 AM New York time. GitHub schedules in UTC, so two times cover winter and
+# summer clocks; the script sends at most once per Saturday.
+on:
+  schedule:
+    - cron: '7 13 * * 6'
+    - cron: '7 14 * * 6'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'Send a test notification to every phone right now'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: nanny
+      - name: Check last week and notify if it is not marked paid
+        run: node nanny/reminder/send.mjs
+        env:
+          NANNY_REMINDER_CODE: ${{ secrets.NANNY_REMINDER_CODE }}
+          REMINDER_TEST: ${{ inputs.test }}
